@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Meridian NOC — Global Site Telemetry</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* === Meridian NOC dashboard styles === */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  background: var(--bg0, #05080d);
+  color: var(--text, #cbd5e1);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-feature-settings: "tnum" 1; letter-spacing: 0; }
+
+.dash {
+  --bg0: #05080d; --bg1: #0a0e1a; --panel: #0c1220;
+  --border: rgba(74,222,128,0.18);
+  --text: #cbd5e1; --text-dim: #64748b;
+  --accent: #4ade80; --accent2: #22d3ee;
+  --warn: #fbbf24; --danger: #f87171;
+  height: 100vh; width: 100vw;
+  display: grid;
+  grid-template-rows: 56px 1fr 28px;
+  background:
+    radial-gradient(ellipse at top, rgba(74,222,128,0.05), transparent 60%),
+    var(--bg0);
+  color: var(--text);
+}
+
+/* ======= Header ======= */
+.header {
+  display: grid;
+  grid-template-columns: 280px 1fr auto;
+  align-items: center;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--bg1), var(--bg0));
+  z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(74,222,128,0.04);
+}
+.brand-name { font-weight: 700; letter-spacing: 0.12em; font-size: 13px; color: var(--text); }
+.brand-name span { color: var(--accent); margin-left: 2px; }
+.brand-sub { font-size: 10px; color: var(--text-dim); letter-spacing: 0.05em; font-family: "JetBrains Mono", ui-monospace, monospace; margin-top: 1px; }
+
+.topnav { display: flex; gap: 4px; justify-content: center; }
+.topnav a {
+  padding: 6px 14px;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: 4px;
+  text-transform: uppercase;
+  transition: all 0.15s;
+  position: relative;
+}
+.topnav a:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.topnav a.active {
+  color: var(--accent);
+  background: rgba(74,222,128,0.06);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.topnav .badge {
+  background: var(--danger);
+  color: white;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 8px;
+  margin-left: 4px;
+  font-weight: 700;
+}
+
+.header-right { display: flex; align-items: center; gap: 16px; }
+.status-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 10px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  background: rgba(74,222,128,0.05);
+}
+.status-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.dot.pulse {
+  animation: pulse 1.6s ease-in-out infinite;
+  box-shadow: 0 0 8px var(--accent);
+}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.user { display: flex; align-items: center; gap: 8px; }
+.avatar {
+  width: 28px; height: 28px; border-radius: 4px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: grid; place-items: center;
+  color: var(--bg0);
+  font-size: 10px;
+  font-weight: 700;
+}
+.user-name { font-size: 11px; color: var(--text); }
+.user-sub { font-size: 9px; color: var(--text-dim); font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* ======= Main grid ======= */
+.main {
+  display: grid;
+  grid-template-columns: 320px 1fr 320px;
+  gap: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+.panel {
+  background: var(--bg1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel.left { border-right: 0; }
+.panel-section {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-section.grow { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.panel-h {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 10px; letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed rgba(255,255,255,0.05);
+}
+.panel-h .muted { color: var(--text-dim); font-size: 10px; }
+
+/* Search */
+.search {
+  margin: 12px 14px 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg0);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-dim);
+}
+.search:focus-within { border-color: var(--accent); }
+.search input {
+  flex: 1; background: none; border: none; outline: none;
+  color: var(--text); font: inherit;
+}
+.search kbd {
+  font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px;
+  padding: 2px 5px;
+  border: 1px solid var(--border); border-radius: 3px;
+  color: var(--text-dim);
+}
+.search-results {
+  margin: 4px 14px 0;
+  background: var(--bg0);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+.search-row {
+  display: grid;
+  grid-template-columns: 6px 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 11px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.search-row:hover { background: rgba(74,222,128,0.05); }
+.search-row .sr-code, .search-row .sr-region { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; color: var(--text-dim); }
+.empty { padding: 12px; color: var(--text-dim); font-size: 11px; text-align: center; }
+
+/* Region list */
+.region-list { display: flex; flex-direction: column; gap: 6px; }
+.region-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 28px;
+  gap: 10px;
+  align-items: center;
+}
+.rn-code { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; font-size: 11px; color: var(--accent); }
+.rn-full { font-size: 9px; color: var(--text-dim); margin-top: 1px; }
+.region-bar { display: flex; flex-direction: column; gap: 2px; }
+.rb-track {
+  height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; overflow: hidden;
+}
+.rb-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.3s ease-out;
+}
+.rb-label { font-size: 9px; color: var(--text); text-align: right; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.rb-label span { color: var(--text-dim); }
+.region-count { font-size: 11px; color: var(--text-dim); text-align: right; font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* Site list */
+.site-list { overflow: auto; flex: 1; margin: 0 -14px; padding: 0 14px; }
+.site-row {
+  display: grid;
+  grid-template-columns: 6px 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 6px;
+  margin: 0 -6px;
+  font-size: 11px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.site-row:hover { background: rgba(74,222,128,0.05); }
+.site-row.active {
+  background: rgba(251,191,36,0.08);
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+.tier-pill {
+  width: 6px; height: 6px; border-radius: 50%;
+  display: inline-block;
+}
+.tier-pill.t1 { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.tier-pill.t2 { background: var(--accent2); }
+.tier-pill.t3 { background: var(--text-dim); }
+.sr-name { color: var(--text); }
+.sr-code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; color: var(--text-dim); }
+.sr-volume { font-size: 10px; color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; }
+.sr-region { color: var(--text-dim); font-size: 10px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* System grid */
+.system-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px;
+}
+.sg-label { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+.sg-val { font-size: 14px; color: var(--text); margin-top: 2px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* ======= Stage (canvas + overlays) ======= */
+.stage {
+  position: relative;
+  background: var(--bg0);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.globe-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  cursor: grab;
+}
+.globe-canvas:active { cursor: grabbing; }
+
+.stage-top {
+  position: absolute; top: 16px; left: 16px; right: 16px;
+  display: flex; gap: 12px;
+  z-index: 2;
+  pointer-events: none;
+}
+.metric {
+  background: rgba(10,14,26,0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 14px;
+  min-width: 150px;
+  pointer-events: auto;
+}
+.metric.alert { border-color: rgba(248,113,113,0.4); }
+.metric.alert .metric-val { color: var(--danger); }
+.metric-label {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.metric-val {
+  font-size: 22px;
+  color: var(--accent);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.metric-val span { font-size: 11px; color: var(--text-dim); font-weight: 400; }
+.spark { display: block; margin-top: 4px; }
+
+/* Stage bottom: time scrubber */
+.stage-bottom {
+  position: absolute; bottom: 16px; left: 16px; right: 16px;
+  z-index: 2;
+}
+.time-bar {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  background: rgba(10,14,26,0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 14px;
+}
+.tb-controls { display: flex; gap: 4px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.ico {
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.ico:hover { background: rgba(74,222,128,0.08); border-color: var(--accent); }
+.tb-time {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  min-width: 90px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.tb-slider { display: flex; flex-direction: column; gap: 2px; }
+.tb-slider input[type="range"] {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 4px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 2px;
+  outline: none;
+}
+.tb-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--accent);
+}
+.tb-slider input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  background: var(--accent);
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+.tb-marks {
+  display: flex; justify-content: space-between;
+  font-size: 9px; color: var(--text-dim);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.ghost-btn {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 6px 12px;
+  border-radius: 3px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.ghost-btn:hover { background: rgba(74,222,128,0.1); }
+
+/* Conn type chips */
+.chips {
+  position: absolute;
+  top: 16px; right: 16px;
+  display: flex; flex-direction: column; gap: 6px;
+  z-index: 2;
+  margin-top: 90px;
+}
+.chip {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(10,14,26,0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 10px;
+  border-radius: 100px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.chip-dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip.off { opacity: 0.4; }
+.chip.off .chip-dot { background: var(--text-dim) !important; }
+.chip:hover { border-color: var(--accent); }
+
+/* Compass */
+.compass {
+  position: absolute;
+  bottom: 100px; right: 16px;
+  background: rgba(10,14,26,0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  padding: 4px;
+  z-index: 2;
+  text-align: center;
+}
+.compass-val {
+  font-size: 9px;
+  color: var(--accent);
+  margin-top: -8px;
+  margin-bottom: 4px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ======= Right panel ======= */
+.site-header {
+  margin-bottom: 12px;
+}
+.sh-tier {
+  display: inline-block;
+  font-size: 9px; font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 1px 6px;
+  border-radius: 2px;
+  margin-bottom: 6px;
+}
+.sh-name { font-size: 20px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+.sh-code { font-size: 11px; color: var(--accent2); margin-top: 2px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.sh-meta { font-size: 10px; color: var(--text-dim); margin-top: 4px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+.kpi-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px;
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px dashed rgba(255,255,255,0.05);
+}
+.kpi-label { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
+.kpi-val { font-size: 16px; color: var(--text); margin-top: 2px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.kpi-val span { font-size: 10px; color: var(--text-dim); margin-left: 2px; }
+
+.conn-summary {
+  display: flex; gap: 16px;
+  font-size: 11px; color: var(--text-dim);
+  margin-bottom: 8px;
+}
+.conn-summary strong { color: var(--text); margin-left: 4px; }
+.conn-summary .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+.dot.ok { background: var(--accent); }
+.dot.warn { background: var(--warn); }
+
+.peer-list {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 200px; overflow: auto;
+}
+.peer-row {
+  display: grid;
+  grid-template-columns: 6px 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 11px;
+}
+
+/* Events */
+.events {
+  display: flex; flex-direction: column; gap: 4px;
+  max-height: 200px;
+  overflow: auto;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+}
+.event {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px;
+  padding: 4px 6px;
+  border-left: 2px solid transparent;
+  border-radius: 0 2px 2px 0;
+}
+.event.sev-info { border-left-color: var(--accent2); }
+.event.sev-warn { border-left-color: var(--warn); background: rgba(251,191,36,0.04); }
+.event.sev-alert { border-left-color: var(--danger); background: rgba(248,113,113,0.05); }
+.ev-time { color: var(--text-dim); font-family: "JetBrains Mono", ui-monospace, monospace; }
+.ev-sev {
+  font-size: 8px; letter-spacing: 0.1em;
+  padding: 1px 4px; border-radius: 2px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.ev-sev.sev-info { background: rgba(34,211,238,0.15); color: var(--accent2); }
+.ev-sev.sev-warn { background: rgba(251,191,36,0.15); color: var(--warn); }
+.ev-sev.sev-alert { background: rgba(248,113,113,0.15); color: var(--danger); }
+.ev-text { color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* Incidents */
+.incidents { display: flex; flex-direction: column; gap: 6px; }
+.incident {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-left-width: 3px;
+  border-radius: 2px;
+}
+.incident.sev-warn { border-left-color: var(--warn); }
+.incident.sev-alert { border-left-color: var(--danger); }
+.inc-id { font-size: 9px; color: var(--text-dim); font-family: "JetBrains Mono", ui-monospace, monospace; }
+.inc-title { font-size: 11px; color: var(--text); }
+.inc-meta { font-size: 9px; color: var(--text-dim); margin-top: 2px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+.inc-sev {
+  font-size: 9px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+.inc-sev.sev-warn { background: rgba(251,191,36,0.15); color: var(--warn); }
+.inc-sev.sev-alert { background: rgba(248,113,113,0.15); color: var(--danger); }
+
+.hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  padding: 10px;
+  background: rgba(74,222,128,0.04);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 2px 2px 0;
+}
+.hint strong { color: var(--accent); }
+
+/* Health */
+.health { display: flex; flex-direction: column; gap: 6px; }
+.health-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 40px;
+  gap: 10px;
+  align-items: center;
+  font-size: 11px;
+}
+.health-label { color: var(--text-dim); font-size: 10px; }
+.health-bar {
+  height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; overflow: hidden;
+}
+.hb-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+.health-val { font-size: 10px; text-align: right; color: var(--text); font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* Footer */
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg1);
+  font-size: 10px;
+  color: var(--text-dim);
+}
+.ft-left, .ft-right { font-family: "JetBrains Mono", ui-monospace, monospace; }
+.footer .sep { margin: 0 8px; color: rgba(255,255,255,0.1); }
+
+/* Tweaks panel */
+.tweaks {
+  position: fixed;
+  bottom: 50px; right: 16px;
+  width: 280px;
+  background: rgba(10,14,26,0.95);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 14px;
+  z-index: 100;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+  backdrop-filter: blur(12px);
+}
+.tw-h {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--accent);
+  padding-bottom: 10px; margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.tw-h button {
+  background: none; border: none; color: var(--text-dim);
+  font-size: 18px; cursor: pointer;
+}
+.tw-row {
+  display: grid;
+  grid-template-columns: 90px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 11px;
+}
+.tw-row > label { color: var(--text-dim); font-size: 10px; }
+.tw-opts { display: flex; gap: 4px; flex-wrap: wrap; grid-column: 2 / -1; }
+.tw-opts button {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  cursor: pointer;
+}
+.tw-opts button.on { background: rgba(74,222,128,0.15); color: var(--accent); border-color: var(--accent); }
+.tw-row input[type="range"] {
+  -webkit-appearance: none;
+  height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; outline: none;
+}
+.tw-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px; height: 12px; background: var(--accent); border-radius: 50%; cursor: pointer;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.15); }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ===== cities.js — 60 global sites =====
+window.SITES = [
+  { id: "nyc", name: "New York", code: "NYC-01", lat: 40.71, lon: -74.01, region: "NA", tier: 1 },
+  { id: "sfo", name: "San Francisco", code: "SFO-02", lat: 37.77, lon: -122.42, region: "NA", tier: 1 },
+  { id: "lax", name: "Los Angeles", code: "LAX-03", lat: 34.05, lon: -118.24, region: "NA", tier: 2 },
+  { id: "sea", name: "Seattle", code: "SEA-04", lat: 47.61, lon: -122.33, region: "NA", tier: 2 },
+  { id: "ord", name: "Chicago", code: "ORD-05", lat: 41.88, lon: -87.63, region: "NA", tier: 2 },
+  { id: "dfw", name: "Dallas", code: "DFW-06", lat: 32.78, lon: -96.80, region: "NA", tier: 2 },
+  { id: "atl", name: "Atlanta", code: "ATL-07", lat: 33.75, lon: -84.39, region: "NA", tier: 2 },
+  { id: "mia", name: "Miami", code: "MIA-08", lat: 25.76, lon: -80.19, region: "NA", tier: 3 },
+  { id: "yyz", name: "Toronto", code: "YYZ-09", lat: 43.65, lon: -79.38, region: "NA", tier: 2 },
+  { id: "yvr", name: "Vancouver", code: "YVR-10", lat: 49.28, lon: -123.12, region: "NA", tier: 3 },
+  { id: "mex", name: "Mexico City", code: "MEX-11", lat: 19.43, lon: -99.13, region: "NA", tier: 3 },
+  { id: "den", name: "Denver", code: "DEN-12", lat: 39.74, lon: -104.99, region: "NA", tier: 3 },
+
+  { id: "lon", name: "London", code: "LON-01", lat: 51.51, lon: -0.13, region: "EU", tier: 1 },
+  { id: "par", name: "Paris", code: "PAR-02", lat: 48.86, lon: 2.35, region: "EU", tier: 2 },
+  { id: "fra", name: "Frankfurt", code: "FRA-03", lat: 50.11, lon: 8.68, region: "EU", tier: 1 },
+  { id: "ams", name: "Amsterdam", code: "AMS-04", lat: 52.37, lon: 4.90, region: "EU", tier: 2 },
+  { id: "mad", name: "Madrid", code: "MAD-05", lat: 40.42, lon: -3.70, region: "EU", tier: 2 },
+  { id: "bcn", name: "Barcelona", code: "BCN-06", lat: 41.39, lon: 2.17, region: "EU", tier: 3 },
+  { id: "rom", name: "Rome", code: "ROM-07", lat: 41.90, lon: 12.50, region: "EU", tier: 3 },
+  { id: "mil", name: "Milan", code: "MIL-08", lat: 45.46, lon: 9.19, region: "EU", tier: 3 },
+  { id: "ber", name: "Berlin", code: "BER-09", lat: 52.52, lon: 13.40, region: "EU", tier: 2 },
+  { id: "mun", name: "Munich", code: "MUN-10", lat: 48.14, lon: 11.58, region: "EU", tier: 3 },
+  { id: "sto", name: "Stockholm", code: "STO-11", lat: 59.33, lon: 18.07, region: "EU", tier: 3 },
+  { id: "osl", name: "Oslo", code: "OSL-12", lat: 59.91, lon: 10.75, region: "EU", tier: 3 },
+  { id: "cph", name: "Copenhagen", code: "CPH-13", lat: 55.68, lon: 12.57, region: "EU", tier: 3 },
+  { id: "dub", name: "Dublin", code: "DUB-14", lat: 53.35, lon: -6.26, region: "EU", tier: 2 },
+  { id: "zur", name: "Zurich", code: "ZUR-15", lat: 47.37, lon: 8.54, region: "EU", tier: 3 },
+  { id: "vie", name: "Vienna", code: "VIE-16", lat: 48.21, lon: 16.37, region: "EU", tier: 3 },
+  { id: "war", name: "Warsaw", code: "WAR-17", lat: 52.23, lon: 21.01, region: "EU", tier: 3 },
+  { id: "mos", name: "Moscow", code: "MOS-18", lat: 55.76, lon: 37.62, region: "EU", tier: 2 },
+  { id: "ist", name: "Istanbul", code: "IST-19", lat: 41.01, lon: 28.98, region: "EU", tier: 3 },
+
+  { id: "tyo", name: "Tokyo", code: "TYO-01", lat: 35.68, lon: 139.69, region: "APAC", tier: 1 },
+  { id: "osa", name: "Osaka", code: "OSA-02", lat: 34.69, lon: 135.50, region: "APAC", tier: 3 },
+  { id: "sel", name: "Seoul", code: "SEL-03", lat: 37.57, lon: 126.98, region: "APAC", tier: 2 },
+  { id: "hkg", name: "Hong Kong", code: "HKG-04", lat: 22.32, lon: 114.17, region: "APAC", tier: 1 },
+  { id: "sha", name: "Shanghai", code: "SHA-05", lat: 31.23, lon: 121.47, region: "APAC", tier: 2 },
+  { id: "bjs", name: "Beijing", code: "BJS-06", lat: 39.90, lon: 116.41, region: "APAC", tier: 2 },
+  { id: "sin", name: "Singapore", code: "SIN-07", lat: 1.35, lon: 103.82, region: "APAC", tier: 1 },
+  { id: "kul", name: "Kuala Lumpur", code: "KUL-08", lat: 3.14, lon: 101.69, region: "APAC", tier: 3 },
+  { id: "bkk", name: "Bangkok", code: "BKK-09", lat: 13.76, lon: 100.50, region: "APAC", tier: 3 },
+  { id: "jak", name: "Jakarta", code: "JAK-10", lat: -6.21, lon: 106.85, region: "APAC", tier: 3 },
+  { id: "mnl", name: "Manila", code: "MNL-11", lat: 14.60, lon: 120.98, region: "APAC", tier: 3 },
+  { id: "tpe", name: "Taipei", code: "TPE-12", lat: 25.03, lon: 121.57, region: "APAC", tier: 3 },
+  { id: "syd", name: "Sydney", code: "SYD-13", lat: -33.87, lon: 151.21, region: "APAC", tier: 2 },
+  { id: "mel", name: "Melbourne", code: "MEL-14", lat: -37.81, lon: 144.96, region: "APAC", tier: 3 },
+  { id: "akl", name: "Auckland", code: "AKL-15", lat: -36.85, lon: 174.76, region: "APAC", tier: 3 },
+  { id: "bom", name: "Mumbai", code: "BOM-16", lat: 19.08, lon: 72.88, region: "APAC", tier: 2 },
+  { id: "del", name: "Delhi", code: "DEL-17", lat: 28.61, lon: 77.21, region: "APAC", tier: 2 },
+  { id: "blr", name: "Bangalore", code: "BLR-18", lat: 12.97, lon: 77.59, region: "APAC", tier: 3 },
+
+  { id: "dxb", name: "Dubai", code: "DXB-01", lat: 25.20, lon: 55.27, region: "MEA", tier: 2 },
+  { id: "doh", name: "Doha", code: "DOH-02", lat: 25.28, lon: 51.53, region: "MEA", tier: 3 },
+  { id: "ruh", name: "Riyadh", code: "RUH-03", lat: 24.71, lon: 46.68, region: "MEA", tier: 3 },
+  { id: "tlv", name: "Tel Aviv", code: "TLV-04", lat: 32.08, lon: 34.78, region: "MEA", tier: 2 },
+  { id: "cai", name: "Cairo", code: "CAI-05", lat: 30.04, lon: 31.24, region: "MEA", tier: 3 },
+  { id: "jnb", name: "Johannesburg", code: "JNB-06", lat: -26.20, lon: 28.04, region: "MEA", tier: 3 },
+  { id: "cpt", name: "Cape Town", code: "CPT-07", lat: -33.93, lon: 18.42, region: "MEA", tier: 3 },
+  { id: "lag", name: "Lagos", code: "LAG-08", lat: 6.52, lon: 3.38, region: "MEA", tier: 3 },
+  { id: "nbo", name: "Nairobi", code: "NBO-09", lat: -1.29, lon: 36.82, region: "MEA", tier: 3 },
+
+  { id: "gru", name: "São Paulo", code: "GRU-01", lat: -23.55, lon: -46.63, region: "LATAM", tier: 2 },
+  { id: "rio", name: "Rio de Janeiro", code: "RIO-02", lat: -22.91, lon: -43.17, region: "LATAM", tier: 3 },
+  { id: "bog", name: "Bogotá", code: "BOG-03", lat: 4.71, lon: -74.07, region: "LATAM", tier: 3 },
+  { id: "lim", name: "Lima", code: "LIM-04", lat: -12.05, lon: -77.04, region: "LATAM", tier: 3 },
+  { id: "scl", name: "Santiago", code: "SCL-05", lat: -33.45, lon: -70.67, region: "LATAM", tier: 3 },
+  { id: "eze", name: "Buenos Aires", code: "EZE-06", lat: -34.60, lon: -58.38, region: "LATAM", tier: 3 }
+];
+</script>
+
+<script>
+// ===== land.js — rough continental polygons =====
+window.LAND_POLYGONS = [
+  { latMin: 15, latMax: 72, lonMin: -170, lonMax: -52,
+    points: [
+      -168,66, -156,71, -140,70, -125,70, -110,72, -95,72, -80,72, -65,68, -55,52,
+      -60,46, -67,44, -70,42, -74,40, -77,35, -81,30, -82,26, -80,25, -82,28, -88,30,
+      -94,29, -97,26, -103,22, -106,23, -110,24, -115,28, -118,32, -122,36, -124,40,
+      -124,46, -130,55, -140,59, -150,60, -158,57, -166,54, -168,60
+    ]},
+  { latMin: 60, latMax: 84, lonMin: -73, lonMax: -12,
+    points: [-55,82, -35,83, -18,80, -22,72, -32,66, -45,60, -52,62, -60,68, -68,76, -60,80]},
+  { latMin: 7, latMax: 22, lonMin: -95, lonMax: -77,
+    points: [-94,18, -88,16, -84,11, -78,9, -82,15, -88,21, -94,21]},
+  { latMin: -56, latMax: 13, lonMin: -82, lonMax: -34,
+    points: [
+      -78,11, -70,12, -60,11, -52,5, -50,0, -48,-2, -42,-5, -38,-8, -36,-12, -38,-22,
+      -42,-23, -48,-28, -56,-35, -64,-42, -68,-50, -72,-54, -74,-50, -73,-44, -70,-35,
+      -71,-27, -74,-20, -78,-12, -80,-5, -78,0, -78,4, -76,8
+    ]},
+  { latMin: 35, latMax: 72, lonMin: -10, lonMax: 60,
+    points: [
+      -9,38, -5,36, 0,38, 4,40, 10,42, 14,40, 18,40, 22,38, 28,36, 32,35, 36,38,
+      40,42, 48,42, 54,46, 60,52, 60,60, 56,66, 50,68, 40,70, 30,70, 20,71, 10,68,
+      4,62, -2,58, -6,54, -8,50, -10,44
+    ]},
+  { latMin: 49, latMax: 60, lonMin: -11, lonMax: 2,
+    points: [-6,50, -2,51, 1,51, 1,53, -1,55, -3,58, -5,58, -8,55, -10,54, -8,51]},
+  { latMin: 55, latMax: 71, lonMin: 4, lonMax: 32,
+    points: [5,58, 10,58, 14,55, 22,60, 30,66, 27,70, 20,70, 12,68, 8,64, 6,62]},
+  { latMin: -36, latMax: 38, lonMin: -18, lonMax: 52,
+    points: [
+      -17,21, -14,28, -10,34, -5,36, 0,36, 8,37, 12,33, 18,32, 22,32, 28,32, 32,32,
+      35,30, 38,22, 42,16, 45,12, 50,12, 52,8, 50,2, 44,-3, 42,-12, 40,-18, 36,-22,
+      32,-28, 26,-34, 22,-34, 18,-34, 14,-30, 12,-22, 14,-12, 12,-6, 10,0, 6,4,
+      0,5, -8,5, -14,12, -17,15
+    ]},
+  { latMin: -26, latMax: -12, lonMin: 43, lonMax: 51,
+    points: [44,-16, 50,-15, 50,-22, 47,-25, 43,-22, 44,-18]},
+  { latMin: 12, latMax: 32, lonMin: 34, lonMax: 60,
+    points: [35,30, 45,32, 52,28, 56,24, 58,18, 52,12, 44,12, 38,16, 35,22]},
+  { latMin: 5, latMax: 78, lonMin: 25, lonMax: 180,
+    points: [
+      30,42, 40,46, 50,50, 60,55, 70,60, 80,68, 90,72, 100,72, 110,73, 120,74, 130,72,
+      140,72, 150,70, 160,68, 170,66, 180,65, 175,60, 165,60, 160,58, 155,55, 150,52,
+      142,48, 140,42, 135,38, 130,34, 125,32, 122,28, 118,24, 110,20, 108,12, 100,8,
+      96,16, 92,20, 88,22, 82,18, 76,12, 70,18, 60,22, 54,28, 48,32, 42,36, 36,38, 30,40
+    ]},
+  { latMin: 7, latMax: 36, lonMin: 68, lonMax: 92,
+    points: [70,24, 76,32, 82,30, 88,26, 92,22, 90,16, 82,8, 76,10, 72,18]},
+  { latMin: -10, latMax: 6, lonMin: 95, lonMax: 142,
+    points: [96,5, 105,5, 115,3, 125,2, 135,0, 140,-3, 138,-7, 128,-8, 118,-8, 108,-7, 100,-3]},
+  { latMin: 5, latMax: 19, lonMin: 117, lonMax: 127,
+    points: [118,8, 124,7, 126,12, 124,18, 120,18, 118,14]},
+  { latMin: 30, latMax: 46, lonMin: 128, lonMax: 146,
+    points: [130,32, 134,34, 138,35, 141,40, 145,44, 142,45, 138,40, 134,36, 131,33]},
+  { latMin: -40, latMax: -10, lonMin: 112, lonMax: 154,
+    points: [
+      114,-22, 114,-32, 118,-35, 125,-32, 130,-32, 135,-34, 140,-37, 146,-39, 150,-37,
+      153,-32, 153,-25, 146,-19, 142,-12, 135,-12, 128,-15, 122,-17, 116,-20
+    ]},
+  { latMin: -47, latMax: -34, lonMin: 166, lonMax: 179,
+    points: [172,-34, 176,-37, 178,-41, 174,-46, 168,-46, 167,-42]},
+];
+</script>
+
+<script>
+// ===== connections.js =====
+(function () {
+  function hash(s) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h;
+  }
+  function rand(seed) {
+    const s = hash(seed);
+    return ((s % 10000) / 10000);
+  }
+
+  const CONN_TYPES = [
+    { id: "replication", label: "DB Replication", color: "#4ade80" },
+    { id: "api", label: "API Traffic", color: "#22d3ee" },
+    { id: "backup", label: "Backup / Sync", color: "#a78bfa" },
+    { id: "voice", label: "Voice / Video", color: "#fbbf24" }
+  ];
+
+  function buildConnections(sites) {
+    const out = [];
+    const tier1 = sites.filter(s => s.tier === 1);
+    const tier1Ids = new Set(tier1.map(s => s.id));
+
+    for (let i = 0; i < tier1.length; i++) {
+      for (let j = i + 1; j < tier1.length; j++) {
+        CONN_TYPES.forEach((t) => {
+          const seed = tier1[i].id + tier1[j].id + t.id;
+          if (rand(seed) > 0.25) {
+            out.push({
+              from: tier1[i].id, to: tier1[j].id, type: t.id,
+              volume: 0.6 + rand(seed + "v") * 0.4,
+              baseVolume: 0.6 + rand(seed + "v") * 0.4,
+              phase: rand(seed + "p")
+            });
+          }
+        });
+      }
+    }
+
+    sites.forEach(site => {
+      if (tier1Ids.has(site.id)) return;
+      const regionalHubs = tier1.filter(h => h.region === site.region);
+      const hubs = regionalHubs.length ? regionalHubs : tier1.slice(0, 1);
+      hubs.forEach(hub => {
+        CONN_TYPES.forEach((t) => {
+          const seed = site.id + hub.id + t.id;
+          if (rand(seed) > 0.45) {
+            out.push({
+              from: site.id, to: hub.id, type: t.id,
+              volume: 0.2 + rand(seed + "v") * 0.5,
+              baseVolume: 0.2 + rand(seed + "v") * 0.5,
+              phase: rand(seed + "p")
+            });
+          }
+        });
+      });
+    });
+
+    for (let i = 0; i < sites.length; i++) {
+      for (let j = i + 1; j < sites.length; j++) {
+        const a = sites[i], b = sites[j];
+        if (tier1Ids.has(a.id) || tier1Ids.has(b.id)) continue;
+        if (a.region !== b.region) continue;
+        const seed = a.id + b.id + "peer";
+        if (rand(seed) > 0.92) {
+          out.push({
+            from: a.id, to: b.id,
+            type: CONN_TYPES[Math.floor(rand(seed + "t") * CONN_TYPES.length)].id,
+            volume: 0.15 + rand(seed + "v") * 0.25,
+            baseVolume: 0.15 + rand(seed + "v") * 0.25,
+            phase: rand(seed + "p")
+          });
+        }
+      }
+    }
+
+    return out;
+  }
+
+  window.CONN_TYPES = CONN_TYPES;
+  window.buildConnections = buildConnections;
+})();
+</script>
+
+<script>
+// ===== globe.js — canvas-based 3D globe renderer =====
+(function () {
+  const DEG = Math.PI / 180;
+
+  function latLonToVec(lat, lon, r) {
+    r = r || 1;
+    const phi = (90 - lat) * DEG;
+    const theta = (lon + 180) * DEG;
+    return [
+      -r * Math.sin(phi) * Math.cos(theta),
+      r * Math.cos(phi),
+      r * Math.sin(phi) * Math.sin(theta)
+    ];
+  }
+  function rotY(v, a) {
+    const x = v[0], y = v[1], z = v[2];
+    const c = Math.cos(a), s = Math.sin(a);
+    return [c * x + s * z, y, -s * x + c * z];
+  }
+  function rotX(v, a) {
+    const x = v[0], y = v[1], z = v[2];
+    const c = Math.cos(a), s = Math.sin(a);
+    return [x, c * y - s * z, s * y + c * z];
+  }
+  function project(v, cx, cy, scale) {
+    const x = v[0], y = v[1], z = v[2];
+    const persp = 1 / (1.6 - z * 0.35);
+    return {
+      x: cx + x * scale * persp,
+      y: cy - y * scale * persp,
+      visible: z < 0.05,
+      depth: z,
+      persp
+    };
+  }
+
+  function slerp(a, b, t) {
+    const dot = Math.max(-1, Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2]));
+    const omega = Math.acos(dot);
+    if (omega < 1e-5) return a.slice();
+    const so = Math.sin(omega);
+    const k0 = Math.sin((1 - t) * omega) / so;
+    const k1 = Math.sin(t * omega) / so;
+    return [a[0]*k0 + b[0]*k1, a[1]*k0 + b[1]*k1, a[2]*k0 + b[2]*k1];
+  }
+  function vlen(v) { return Math.sqrt(v[0]**2 + v[1]**2 + v[2]**2); }
+  function vnorm(v) { const l = vlen(v); return [v[0]/l, v[1]/l, v[2]/l]; }
+  function vscale(v, s) { return [v[0]*s, v[1]*s, v[2]*s]; }
+
+  function hexToRgba(hex, a) {
+    if (hex.startsWith("rgba")) return hex;
+    const h = hex.replace("#", "");
+    const n = parseInt(h, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return "rgba(" + r + "," + g + "," + b + "," + a + ")";
+  }
+
+  function GlobeRenderer({ canvas, sites, connections, state }) {
+    const ctx = canvas.getContext("2d");
+    let dpr = Math.max(1, window.devicePixelRatio || 1);
+
+    function resize() {
+      const r = canvas.getBoundingClientRect();
+      canvas.width = r.width * dpr;
+      canvas.height = r.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    new ResizeObserver(resize).observe(canvas);
+
+    let last = performance.now();
+    let raf;
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!state.dragging && state.autoRotate) {
+        state.lonRot += dt * state.rotSpeed;
+      }
+      draw(now / 1000);
+      raf = requestAnimationFrame(tick);
+    }
+
+    function draw(t) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const radius = Math.min(w, h) * 0.42;
+
+      drawBackdrop(ctx, w, h);
+
+      const projected = sites.map(s => {
+        let v = latLonToVec(s.lat, s.lon, 1);
+        v = rotY(v, state.lonRot);
+        v = rotX(v, state.latRot);
+        const p = project(v, cx, cy, radius);
+        return { site: s, vec: v, screen: p };
+      });
+      const bySiteId = {};
+      projected.forEach(p => bySiteId[p.site.id] = p);
+
+      drawSphere(ctx, cx, cy, radius, state, t);
+      drawContinents(ctx, cx, cy, radius, state, t);
+
+      const visibleConns = connections.filter(c => state.types[c.type]);
+      const connData = visibleConns.map(c => {
+        const a = bySiteId[c.from], b = bySiteId[c.to];
+        if (!a || !b) return null;
+        if (state.activeSite && c.from !== state.activeSite && c.to !== state.activeSite) return null;
+        return { c, a, b };
+      }).filter(Boolean);
+
+      connData.sort((x, y) => {
+        const dx = (x.a.screen.depth + x.b.screen.depth) / 2;
+        const dy = (y.a.screen.depth + y.b.screen.depth) / 2;
+        return dx - dy;
+      });
+      connData.forEach(({ c, a, b }) => drawArc(ctx, c, a, b, cx, cy, radius, state, t));
+
+      const backSites = projected.filter(p => p.screen.depth >= 0.05).sort((x, y) => x.screen.depth - y.screen.depth);
+      const frontSites = projected.filter(p => p.screen.depth < 0.05).sort((x, y) => x.screen.depth - y.screen.depth);
+
+      backSites.forEach(p => drawSite(ctx, p, state, t, true));
+      frontSites.forEach(p => drawSite(ctx, p, state, t, false));
+
+      frontSites.forEach(p => {
+        const isActive = state.activeSite === p.site.id;
+        const isHover = state.hoverSite === p.site.id;
+        const showLabel = state.showLabels
+          ? (p.site.tier <= 2 || isActive || isHover)
+          : (isActive || isHover);
+        if (showLabel) drawLabel(ctx, p, state, isActive || isHover);
+      });
+
+      state._projected = projected;
+      state._radius = radius;
+      state._center = [cx, cy];
+    }
+
+    function drawBackdrop(ctx, w, h) {
+      const g = ctx.createRadialGradient(w/2, h/2, Math.min(w,h)*0.2, w/2, h/2, Math.max(w,h)*0.8);
+      g.addColorStop(0, "rgba(20,40,60,0.15)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    function drawSphere(ctx, cx, cy, r, state, t) {
+      const atm = ctx.createRadialGradient(cx, cy, r*0.95, cx, cy, r*1.18);
+      atm.addColorStop(0, "rgba(74,222,128,0.18)");
+      atm.addColorStop(0.4, "rgba(34,211,238,0.08)");
+      atm.addColorStop(1, "rgba(34,211,238,0)");
+      ctx.fillStyle = atm;
+      ctx.beginPath(); ctx.arc(cx, cy, r*1.18, 0, Math.PI*2); ctx.fill();
+
+      const sphere = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r);
+      sphere.addColorStop(0, "rgba(15,30,45,0.95)");
+      sphere.addColorStop(0.7, "rgba(8,16,28,0.95)");
+      sphere.addColorStop(1, "rgba(4,10,18,1)");
+      ctx.fillStyle = sphere;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+
+      ctx.strokeStyle = "rgba(74,222,128,0.10)";
+      ctx.lineWidth = 0.6;
+      for (let lat = -75; lat <= 75; lat += 15) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          let v = latLonToVec(lat, lon, 1);
+          v = rotY(v, state.lonRot); v = rotX(v, state.latRot);
+          if (v[2] < -0.01) { started = false; continue; }
+          const p = project(v, cx, cy, r);
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 15) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -90; lat <= 90; lat += 4) {
+          let v = latLonToVec(lat, lon, 1);
+          v = rotY(v, state.lonRot); v = rotX(v, state.latRot);
+          if (v[2] < -0.01) { started = false; continue; }
+          const p = project(v, cx, cy, r);
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "rgba(74,222,128,0.22)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      let started = false;
+      for (let lon = -180; lon <= 180; lon += 4) {
+        let v = latLonToVec(0, lon, 1);
+        v = rotY(v, state.lonRot); v = rotX(v, state.latRot);
+        if (v[2] < -0.01) { started = false; continue; }
+        const p = project(v, cx, cy, r);
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(74,222,128,0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
+    }
+
+    function drawContinents(ctx, cx, cy, r, state, t) {
+      const land = window.LAND_POLYGONS || [];
+      ctx.fillStyle = "rgba(74,222,128,0.45)";
+      const step = 3;
+      for (let lat = -60; lat <= 75; lat += step) {
+        for (let lon = -180; lon < 180; lon += step) {
+          if (!isLand(lat, lon, land)) continue;
+          let v = latLonToVec(lat, lon, 1.001);
+          v = rotY(v, state.lonRot); v = rotX(v, state.latRot);
+          if (v[2] < -0.02) continue;
+          const p = project(v, cx, cy, r);
+          const alpha = Math.max(0.15, 0.55 * (v[2] + 0.5));
+          const sz = 1.1 * p.persp;
+          ctx.globalAlpha = alpha;
+          ctx.fillRect(p.x - sz/2, p.y - sz/2, sz, sz);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function isLand(lat, lon, polys) {
+      for (let i = 0; i < polys.length; i++) {
+        const p = polys[i];
+        if (lon < p.lonMin || lon > p.lonMax || lat < p.latMin || lat > p.latMax) continue;
+        if (pointInPoly(lon, lat, p.points)) return true;
+      }
+      return false;
+    }
+    function pointInPoly(x, y, pts) {
+      let inside = false;
+      for (let i = 0, j = pts.length - 2; i < pts.length; j = i, i += 2) {
+        const xi = pts[i], yi = pts[i+1], xj = pts[j], yj = pts[j+1];
+        const intersect = ((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function drawArc(ctx, c, a, b, cx, cy, r, state, t) {
+      const va0 = latLonToVec(a.site.lat, a.site.lon, 1);
+      const vb0 = latLonToVec(b.site.lat, b.site.lon, 1);
+      const chord = Math.sqrt((va0[0]-vb0[0])**2 + (va0[1]-vb0[1])**2 + (va0[2]-vb0[2])**2);
+      const lift = 1 + chord * 0.18 + 0.04;
+      const N = 36;
+      const pts = [];
+      let anyVisible = false;
+      for (let i = 0; i <= N; i++) {
+        const tt = i / N;
+        let v = slerp(va0, vb0, tt);
+        const bulge = Math.sin(tt * Math.PI);
+        const radial = 1 + (lift - 1) * bulge;
+        v = vscale(vnorm(v), radial);
+        v = rotY(v, state.lonRot); v = rotX(v, state.latRot);
+        const visible = v[2] > -0.05;
+        if (visible) anyVisible = true;
+        const p = project(v, cx, cy, r);
+        pts.push({ p, v, visible, tt });
+      }
+      if (!anyVisible) return;
+
+      const type = window.CONN_TYPES.find(x => x.id === c.type);
+      const color = type ? type.color : "#4ade80";
+      const timeFactor = 0.55 + 0.55 * Math.sin((state.timeOfDay / 24) * Math.PI * 2 + c.phase * Math.PI * 2);
+      const vol = c.baseVolume * timeFactor * state.volumeMul;
+      const lineW = 0.5 + vol * 2.6;
+      const baseAlpha = 0.18 + vol * 0.55;
+      const isHl = state.activeSite && (c.from === state.activeSite || c.to === state.activeSite);
+      const isHover = state.hoverSite && (c.from === state.hoverSite || c.to === state.hoverSite);
+      const hlMul = isHl ? 1.6 : isHover ? 1.3 : 1;
+
+      ctx.strokeStyle = hexToRgba(color, baseAlpha * hlMul);
+      ctx.lineWidth = lineW * hlMul;
+      ctx.beginPath();
+      let started = false;
+      pts.forEach(({ p, visible }) => {
+        if (!visible) { started = false; return; }
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      drawPulses(ctx, pts, color, vol, hlMul, state, t, c);
+    }
+
+    function drawPulses(ctx, pts, color, vol, hlMul, state, t, c) {
+      const style = state.pathStyle;
+      const speed = 0.35 * state.flowSpeed;
+
+      if (style === "pulse") {
+        const count = 1 + Math.floor(vol * 3);
+        for (let i = 0; i < count; i++) {
+          const offset = (t * speed + c.phase + i / count) % 1;
+          drawPulseDot(ctx, pts, offset, color, 2 + vol * 3, 0.9 * hlMul);
+        }
+      } else if (style === "particles") {
+        const count = 4 + Math.floor(vol * 8);
+        for (let i = 0; i < count; i++) {
+          const offset = (t * speed * 1.5 + c.phase + i / count) % 1;
+          drawPulseDot(ctx, pts, offset, color, 1 + vol * 1.5, 0.6 * hlMul);
+        }
+      } else if (style === "dashed") {
+        const dashLen = 6, gap = 8;
+        ctx.save();
+        ctx.lineDashOffset = -t * 30 * state.flowSpeed - c.phase * 10;
+        ctx.setLineDash([dashLen, gap]);
+        ctx.strokeStyle = hexToRgba(color, 0.85 * hlMul);
+        ctx.lineWidth = 1 + vol * 1.2;
+        ctx.beginPath();
+        let started = false;
+        pts.forEach(({ p, visible }) => {
+          if (!visible) { started = false; return; }
+          if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawPulseDot(ctx, pts, offset, color, sz, alpha) {
+      const idxF = offset * (pts.length - 1);
+      const i = Math.floor(idxF);
+      const f = idxF - i;
+      if (i < 0 || i >= pts.length - 1) return;
+      const a = pts[i], b = pts[i+1];
+      if (!a.visible || !b.visible) return;
+      const x = a.p.x + (b.p.x - a.p.x) * f;
+      const y = a.p.y + (b.p.y - a.p.y) * f;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, sz * 4);
+      g.addColorStop(0, hexToRgba(color, alpha));
+      g.addColorStop(1, hexToRgba(color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, sz * 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(x, y, sz * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    function drawSite(ctx, p, state, t, isBack) {
+      const { site, screen } = p;
+      const isActive = state.activeSite === site.id;
+      const isHover = state.hoverSite === site.id;
+      const sz = (site.tier === 1 ? 4.5 : site.tier === 2 ? 3 : 2) * screen.persp;
+      const alpha = isBack ? 0.25 : 1;
+      const color = site.tier === 1 ? "#4ade80" : site.tier === 2 ? "#22d3ee" : "#94a3b8";
+
+      if (site.tier === 1 && !isBack) {
+        const pulse = 0.5 + 0.5 * Math.sin(t * 2 + site.lat);
+        ctx.strokeStyle = hexToRgba("#4ade80", 0.3 + 0.3 * pulse);
+        ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.arc(screen.x, screen.y, sz + 4 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (isActive || isHover) {
+        ctx.strokeStyle = hexToRgba("#fbbf24", 0.85);
+        ctx.lineWidth = 1;
+        const rr = sz + 10;
+        ctx.beginPath(); ctx.arc(screen.x, screen.y, rr, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(screen.x - rr - 4, screen.y); ctx.lineTo(screen.x - rr + 2, screen.y);
+        ctx.moveTo(screen.x + rr - 2, screen.y); ctx.lineTo(screen.x + rr + 4, screen.y);
+        ctx.moveTo(screen.x, screen.y - rr - 4); ctx.lineTo(screen.x, screen.y - rr + 2);
+        ctx.moveTo(screen.x, screen.y + rr - 2); ctx.lineTo(screen.x, screen.y + rr + 4);
+        ctx.stroke();
+      }
+
+      const g = ctx.createRadialGradient(screen.x, screen.y, 0, screen.x, screen.y, sz * 3);
+      g.addColorStop(0, hexToRgba(color, 0.7 * alpha));
+      g.addColorStop(1, hexToRgba(color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(screen.x, screen.y, sz * 3, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = hexToRgba(color, alpha);
+      ctx.beginPath(); ctx.arc(screen.x, screen.y, sz, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hexToRgba("#ffffff", alpha);
+      ctx.beginPath(); ctx.arc(screen.x, screen.y, sz * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawLabel(ctx, p, state, emphasize) {
+      const { site, screen } = p;
+      const text = state.labelMode === "code" ? site.code : site.name;
+      ctx.font = (emphasize ? "600 " : "") + '11px ui-monospace, "SF Mono", Menlo, monospace';
+      const w = ctx.measureText(text).width;
+      const x = screen.x + 8, y = screen.y - 8;
+      ctx.strokeStyle = emphasize ? "rgba(251,191,36,0.7)" : "rgba(74,222,128,0.4)";
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(screen.x, screen.y);
+      ctx.lineTo(x - 2, y + 4);
+      ctx.lineTo(x + w + 4, y + 4);
+      ctx.stroke();
+      ctx.fillStyle = emphasize ? "#fde68a" : "#cbd5e1";
+      ctx.fillText(text, x, y);
+    }
+
+    raf = requestAnimationFrame(tick);
+
+    return {
+      stop() { cancelAnimationFrame(raf); },
+      hitTest(x, y) {
+        if (!state._projected) return null;
+        let best = null, bestD = 18;
+        state._projected.forEach(p => {
+          if (p.screen.depth >= 0.05) return;
+          const d = Math.hypot(p.screen.x - x, p.screen.y - y);
+          if (d < bestD) { bestD = d; best = p.site; }
+        });
+        return best;
+      }
+    };
+  }
+
+  window.GlobeRenderer = GlobeRenderer;
+})();
+</script>
+
+<script type="text/babel">
+// ===== dashboard.jsx =====
+const { useEffect, useRef, useState, useMemo, useCallback } = React;
+
+const PALETTES = {
+  emerald: {
+    bg0: "#05080d", bg1: "#0a0e1a", panel: "#0c1220", border: "rgba(74,222,128,0.18)",
+    text: "#cbd5e1", textDim: "#64748b", accent: "#4ade80", accent2: "#22d3ee",
+    warn: "#fbbf24", danger: "#f87171"
+  },
+  arctic: {
+    bg0: "#04080f", bg1: "#070f1c", panel: "#0a1424", border: "rgba(96,165,250,0.18)",
+    text: "#cbd5e1", textDim: "#64748b", accent: "#60a5fa", accent2: "#22d3ee",
+    warn: "#fbbf24", danger: "#f87171"
+  },
+  amber: {
+    bg0: "#0a0805", bg1: "#0f0a05", panel: "#1a120a", border: "rgba(251,191,36,0.18)",
+    text: "#fde68a", textDim: "#a8a29e", accent: "#fbbf24", accent2: "#fb923c",
+    warn: "#facc15", danger: "#f87171"
+  }
+};
+
+function Dashboard() {
+  const canvasRef = useRef(null);
+  const rendererRef = useRef(null);
+
+  const sites = window.SITES;
+  const connections = useMemo(() => window.buildConnections(sites), [sites]);
+
+  const [paletteKey, setPaletteKey] = useState("emerald");
+  const palette = PALETTES[paletteKey];
+
+  const stateRef = useRef({
+    lonRot: -1.2,
+    latRot: 0.35,
+    autoRotate: true,
+    rotSpeed: 0.06,
+    flowSpeed: 1,
+    volumeMul: 1,
+    timeOfDay: 14,
+    types: { replication: true, api: true, backup: true, voice: true },
+    pathStyle: "pulse",
+    showLabels: true,
+    labelMode: "name",
+    activeSite: null,
+    hoverSite: null,
+    dragging: false,
+    _projected: null
+  });
+
+  const [, force] = useState(0);
+  const tick = useCallback(() => force(x => x + 1), []);
+
+  useEffect(() => {
+    const r = window.GlobeRenderer({
+      canvas: canvasRef.current,
+      sites,
+      connections,
+      state: stateRef.current
+    });
+    rendererRef.current = r;
+    return () => r.stop();
+  }, []);
+
+  useEffect(() => {
+    const c = canvasRef.current;
+    let dragging = false, lastX = 0, lastY = 0;
+    const onDown = (e) => {
+      dragging = true;
+      stateRef.current.dragging = true;
+      const t = e.touches ? e.touches[0] : e;
+      lastX = t.clientX; lastY = t.clientY;
+    };
+    const onMove = (e) => {
+      const t = e.touches ? e.touches[0] : e;
+      if (dragging) {
+        const dx = t.clientX - lastX, dy = t.clientY - lastY;
+        stateRef.current.lonRot += dx * 0.005;
+        stateRef.current.latRot = Math.max(-1.2, Math.min(1.2, stateRef.current.latRot + dy * 0.005));
+        lastX = t.clientX; lastY = t.clientY;
+      } else {
+        const rect = c.getBoundingClientRect();
+        const hit = rendererRef.current?.hitTest(t.clientX - rect.left, t.clientY - rect.top);
+        const newHover = hit ? hit.id : null;
+        if (newHover !== stateRef.current.hoverSite) {
+          stateRef.current.hoverSite = newHover;
+          tick();
+        }
+      }
+    };
+    const onUp = () => { dragging = false; stateRef.current.dragging = false; };
+    const onClick = (e) => {
+      const rect = c.getBoundingClientRect();
+      const hit = rendererRef.current?.hitTest(e.clientX - rect.left, e.clientY - rect.top);
+      if (hit) {
+        stateRef.current.activeSite = stateRef.current.activeSite === hit.id ? null : hit.id;
+        tick();
+      } else if (stateRef.current.activeSite) {
+        stateRef.current.activeSite = null;
+        tick();
+      }
+    };
+    c.addEventListener("mousedown", onDown);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    c.addEventListener("touchstart", onDown, { passive: true });
+    window.addEventListener("touchmove", onMove, { passive: true });
+    window.addEventListener("touchend", onUp);
+    c.addEventListener("click", onClick);
+    return () => {
+      c.removeEventListener("mousedown", onDown);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      c.removeEventListener("touchstart", onDown);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onUp);
+      c.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  const TWEAK_DEFAULTS = {
+    "palette": "emerald",
+    "pathStyle": "pulse",
+    "rotSpeed": 0.06,
+    "labelMode": "name",
+    "density": "all"
+  };
+  const [tweaks, setTweaks] = useState(TWEAK_DEFAULTS);
+  const [tweakOpen, setTweakOpen] = useState(false);
+
+  useEffect(() => {
+    const onMsg = (e) => {
+      if (e.data?.type === "__activate_edit_mode") setTweakOpen(true);
+      if (e.data?.type === "__deactivate_edit_mode") setTweakOpen(false);
+    };
+    window.addEventListener("message", onMsg);
+    window.parent.postMessage({ type: "__edit_mode_available" }, "*");
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  function setTweak(key, val) {
+    setTweaks(t => ({ ...t, [key]: val }));
+  }
+
+  useEffect(() => { setPaletteKey(tweaks.palette); }, [tweaks.palette]);
+  useEffect(() => { stateRef.current.pathStyle = tweaks.pathStyle; }, [tweaks.pathStyle]);
+  useEffect(() => { stateRef.current.rotSpeed = tweaks.rotSpeed; }, [tweaks.rotSpeed]);
+  useEffect(() => { stateRef.current.labelMode = tweaks.labelMode; }, [tweaks.labelMode]);
+
+  const filteredSites = useMemo(() => {
+    if (tweaks.density === "hubs") return sites.filter(s => s.tier <= 2);
+    return sites;
+  }, [sites, tweaks.density]);
+
+  useEffect(() => {
+    if (!rendererRef.current) return;
+    rendererRef.current.stop();
+    const filteredConns = connections.filter(c => {
+      const ids = new Set(filteredSites.map(s => s.id));
+      return ids.has(c.from) && ids.has(c.to);
+    });
+    const r = window.GlobeRenderer({
+      canvas: canvasRef.current,
+      sites: filteredSites,
+      connections: filteredConns,
+      state: stateRef.current
+    });
+    rendererRef.current = r;
+  }, [filteredSites, connections]);
+
+  const activeSite = sites.find(s => s.id === stateRef.current.activeSite);
+  const hoverSite = sites.find(s => s.id === stateRef.current.hoverSite);
+  const focusSite = activeSite || hoverSite;
+
+  const focusConns = useMemo(() => {
+    if (!focusSite) return [];
+    return connections.filter(c => (c.from === focusSite.id || c.to === focusSite.id) && stateRef.current.types[c.type]);
+  }, [focusSite, connections, tick]);
+
+  const totalGbps = useMemo(() => {
+    const t = stateRef.current.timeOfDay;
+    return connections
+      .filter(c => stateRef.current.types[c.type])
+      .reduce((sum, c) => {
+        const tf = 0.55 + 0.55 * Math.sin((t / 24) * Math.PI * 2 + c.phase * Math.PI * 2);
+        return sum + c.baseVolume * tf * 24;
+      }, 0);
+  }, [connections, tick]);
+
+  const visibleSites = filteredSites.length;
+  const visibleConns = useMemo(() =>
+    connections.filter(c => stateRef.current.types[c.type]).length,
+    [connections, tick]
+  );
+
+  const [search, setSearch] = useState("");
+  const searchResults = useMemo(() => {
+    if (!search) return [];
+    const q = search.toLowerCase();
+    return sites.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.code.toLowerCase().includes(q) ||
+      s.region.toLowerCase().includes(q)
+    ).slice(0, 8);
+  }, [search, sites]);
+
+  function focusSiteOnGlobe(s) {
+    stateRef.current.activeSite = s.id;
+    stateRef.current.lonRot = -((s.lon + 180) * Math.PI / 180) - Math.PI;
+    stateRef.current.latRot = -s.lat * Math.PI / 180;
+    setSearch("");
+    tick();
+  }
+
+  const regionTotals = useMemo(() => {
+    const t = stateRef.current.timeOfDay;
+    const map = {};
+    connections.filter(c => stateRef.current.types[c.type]).forEach(c => {
+      const a = sites.find(s => s.id === c.from);
+      const b = sites.find(s => s.id === c.to);
+      const tf = 0.55 + 0.55 * Math.sin((t / 24) * Math.PI * 2 + c.phase * Math.PI * 2);
+      const v = c.baseVolume * tf * 24;
+      [a.region, b.region].forEach(r => { map[r] = (map[r] || 0) + v / 2; });
+    });
+    return map;
+  }, [connections, sites, tick]);
+
+  useEffect(() => {
+    const id = setInterval(tick, 800);
+    return () => clearInterval(id);
+  }, []);
+
+  const cssVars = {
+    "--bg0": palette.bg0,
+    "--bg1": palette.bg1,
+    "--panel": palette.panel,
+    "--border": palette.border,
+    "--text": palette.text,
+    "--text-dim": palette.textDim,
+    "--accent": palette.accent,
+    "--accent2": palette.accent2,
+    "--warn": palette.warn,
+    "--danger": palette.danger,
+  };
+
+  const formatTime = (h) => {
+    const hh = Math.floor(h);
+    const mm = Math.floor((h - hh) * 60);
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")} UTC`;
+  };
+
+  return (
+    <div className="dash" style={cssVars}>
+      <Header />
+      <main className="main">
+        <LeftPanel
+          sites={sites} regionTotals={regionTotals}
+          focusSite={focusSite} focusConns={focusConns}
+          search={search} setSearch={setSearch} searchResults={searchResults}
+          focusSiteOnGlobe={focusSiteOnGlobe}
+        />
+        <section className="stage">
+          <StageOverlayTop totalGbps={totalGbps} visibleSites={visibleSites} visibleConns={visibleConns} />
+          <canvas ref={canvasRef} className="globe-canvas" />
+          <StageOverlayBottom
+            timeOfDay={stateRef.current.timeOfDay}
+            setTimeOfDay={(v) => { stateRef.current.timeOfDay = v; tick(); }}
+            formatTime={formatTime}
+            autoRotate={stateRef.current.autoRotate}
+            toggleRotate={() => { stateRef.current.autoRotate = !stateRef.current.autoRotate; tick(); }}
+            resetView={() => {
+              stateRef.current.lonRot = -1.2; stateRef.current.latRot = 0.35;
+              stateRef.current.activeSite = null;
+              tick();
+            }}
+          />
+          <ConnTypeChips
+            types={stateRef.current.types}
+            toggle={(k) => { stateRef.current.types[k] = !stateRef.current.types[k]; tick(); }}
+          />
+          <Compass lonRot={stateRef.current.lonRot} />
+        </section>
+        <RightPanel focusSite={focusSite} focusConns={focusConns} sites={sites} />
+      </main>
+      <Footer />
+      {tweakOpen && (
+        <TweaksPanel tweaks={tweaks} setTweak={setTweak} close={() => setTweakOpen(false)} />
+      )}
+    </div>
+  );
+}
+
+function Header() {
+  return (
+    <header className="header">
+      <div className="brand">
+        <div className="brand-mark">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="var(--accent)" strokeWidth="1.4"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.5" fill="none" stroke="var(--accent)" strokeWidth="0.8" opacity="0.6"/>
+            <ellipse cx="12" cy="12" rx="3.5" ry="9" fill="none" stroke="var(--accent)" strokeWidth="0.8" opacity="0.6"/>
+            <circle cx="12" cy="12" r="1.6" fill="var(--accent)"/>
+          </svg>
+        </div>
+        <div className="brand-text">
+          <div className="brand-name">MERIDIAN<span>·NOC</span></div>
+          <div className="brand-sub">Global Site Telemetry · v4.2.1</div>
+        </div>
+      </div>
+      <nav className="topnav">
+        <a className="active">Topology</a>
+        <a>Traffic</a>
+        <a>Sites</a>
+        <a>Incidents <span className="badge">3</span></a>
+        <a>Policy</a>
+        <a>Reports</a>
+      </nav>
+      <div className="header-right">
+        <div className="status-pill">
+          <span className="dot pulse"></span>
+          <span>LIVE</span>
+        </div>
+        <div className="user">
+          <div className="avatar">OM</div>
+          <div>
+            <div className="user-name">Ops · Meridian</div>
+            <div className="user-sub">o.maren@meridian</div>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function LeftPanel({ sites, regionTotals, focusSite, focusConns, search, setSearch, searchResults, focusSiteOnGlobe }) {
+  const regions = ["NA", "EU", "APAC", "MEA", "LATAM"];
+  const regionFull = { NA: "North America", EU: "Europe", APAC: "Asia–Pacific", MEA: "Middle East / Africa", LATAM: "Latin America" };
+  return (
+    <aside className="panel left">
+      <div className="search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.4"/>
+          <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="1.4"/>
+        </svg>
+        <input
+          placeholder="Search sites, regions, codes…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <kbd>⌘K</kbd>
+      </div>
+      {search && (
+        <div className="search-results">
+          {searchResults.length === 0 && <div className="empty">No matches</div>}
+          {searchResults.map(s => (
+            <div key={s.id} className="search-row" onClick={() => focusSiteOnGlobe(s)}>
+              <span className={`tier-pill t${s.tier}`}></span>
+              <div className="sr-name">{s.name}</div>
+              <div className="sr-code">{s.code}</div>
+              <div className="sr-region">{s.region}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="panel-section">
+        <div className="panel-h">
+          <span>Regions</span>
+          <span className="muted mono">{sites.length} sites</span>
+        </div>
+        <div className="region-list">
+          {regions.map(r => {
+            const count = sites.filter(s => s.region === r).length;
+            const v = regionTotals[r] || 0;
+            const max = Math.max(...regions.map(rr => regionTotals[rr] || 0), 1);
+            return (
+              <div key={r} className="region-row">
+                <div className="region-name">
+                  <div className="rn-code">{r}</div>
+                  <div className="rn-full">{regionFull[r]}</div>
+                </div>
+                <div className="region-bar">
+                  <div className="rb-track">
+                    <div className="rb-fill" style={{ width: `${(v / max) * 100}%` }} />
+                  </div>
+                  <div className="rb-label mono">{v.toFixed(1)} <span>Gb/s</span></div>
+                </div>
+                <div className="region-count mono">{count}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="panel-section grow">
+        <div className="panel-h">
+          <span>Top Sites — by traffic</span>
+        </div>
+        <div className="site-list">
+          {[...sites].sort((a, b) => a.tier - b.tier).slice(0, 14).map(s => (
+            <div
+              key={s.id}
+              className={`site-row ${focusSite?.id === s.id ? "active" : ""}`}
+              onClick={() => focusSiteOnGlobe(s)}
+            >
+              <span className={`tier-pill t${s.tier}`}></span>
+              <div className="sr-name">{s.name}</div>
+              <div className="sr-code mono">{s.code}</div>
+              <div className="sr-volume mono">{(s.tier === 1 ? 38 : s.tier === 2 ? 14 : 5) + (s.lat % 6).toFixed(0)} Gb/s</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="panel-section">
+        <div className="panel-h"><span>System</span></div>
+        <div className="system-grid">
+          <div><div className="sg-label">Uptime</div><div className="sg-val mono">99.987%</div></div>
+          <div><div className="sg-label">Avg Latency</div><div className="sg-val mono">42ms</div></div>
+          <div><div className="sg-label">Packet Loss</div><div className="sg-val mono">0.02%</div></div>
+          <div><div className="sg-label">Active Tunnels</div><div className="sg-val mono">1,284</div></div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function StageOverlayTop({ totalGbps, visibleSites, visibleConns }) {
+  return (
+    <div className="stage-top">
+      <div className="metric">
+        <div className="metric-label">TOTAL THROUGHPUT</div>
+        <div className="metric-val">{totalGbps.toFixed(1)} <span>Gb/s</span></div>
+        <Spark />
+      </div>
+      <div className="metric">
+        <div className="metric-label">SITES ONLINE</div>
+        <div className="metric-val">{visibleSites} <span>/ {visibleSites}</span></div>
+      </div>
+      <div className="metric">
+        <div className="metric-label">ACTIVE CONNECTIONS</div>
+        <div className="metric-val">{visibleConns}</div>
+      </div>
+      <div className="metric alert">
+        <div className="metric-label">ALERTS</div>
+        <div className="metric-val">3 <span>open</span></div>
+      </div>
+    </div>
+  );
+}
+
+function Spark() {
+  const pts = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < 30; i++) {
+      const v = 0.5 + 0.5 * Math.sin(i * 0.4) + Math.random() * 0.15;
+      out.push(v);
+    }
+    return out;
+  }, []);
+  const w = 120, h = 18;
+  const path = pts.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (pts.length - 1)) * w},${h - v * h}`).join(" ");
+  return (
+    <svg width={w} height={h} className="spark">
+      <path d={path} fill="none" stroke="var(--accent)" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+function StageOverlayBottom({ timeOfDay, setTimeOfDay, formatTime, autoRotate, toggleRotate, resetView }) {
+  return (
+    <div className="stage-bottom">
+      <div className="time-bar">
+        <div className="tb-controls">
+          <button className="ico" onClick={toggleRotate} title={autoRotate ? "Pause rotation" : "Resume rotation"}>
+            {autoRotate ? (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>
+            )}
+          </button>
+          <button className="ico" onClick={resetView} title="Reset view">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 4 3 10 9 10"/>
+            </svg>
+          </button>
+        </div>
+        <div className="tb-time mono">{formatTime(timeOfDay)}</div>
+        <div className="tb-slider">
+          <input
+            type="range" min="0" max="24" step="0.25" value={timeOfDay}
+            onChange={(e) => setTimeOfDay(parseFloat(e.target.value))}
+          />
+          <div className="tb-marks">
+            <span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+          </div>
+        </div>
+        <div className="tb-now">
+          <button className="ghost-btn" onClick={() => setTimeOfDay(new Date().getUTCHours() + new Date().getUTCMinutes()/60)}>NOW</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConnTypeChips({ types, toggle }) {
+  return (
+    <div className="chips">
+      {window.CONN_TYPES.map(t => (
+        <button
+          key={t.id}
+          className={`chip ${types[t.id] ? "on" : "off"}`}
+          onClick={() => toggle(t.id)}
+        >
+          <span className="chip-dot" style={{ background: t.color }} />
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Compass({ lonRot }) {
+  const deg = -((lonRot * 180) / Math.PI) % 360;
+  return (
+    <div className="compass">
+      <svg width="60" height="60" viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="26" fill="none" stroke="var(--border)" strokeWidth="1"/>
+        <circle cx="30" cy="30" r="22" fill="none" stroke="var(--border)" strokeWidth="0.5"/>
+        <g transform={`rotate(${deg} 30 30)`}>
+          <path d="M30 8 L33 30 L30 28 L27 30 Z" fill="var(--accent)" />
+          <path d="M30 52 L33 30 L30 32 L27 30 Z" fill="var(--text-dim)" />
+        </g>
+        <text x="30" y="6" textAnchor="middle" fontSize="6" fill="var(--text-dim)" className="mono">N</text>
+        <text x="30" y="58" textAnchor="middle" fontSize="6" fill="var(--text-dim)" className="mono">S</text>
+        <text x="2" y="32" fontSize="6" fill="var(--text-dim)" className="mono">W</text>
+        <text x="52" y="32" fontSize="6" fill="var(--text-dim)" className="mono">E</text>
+      </svg>
+      <div className="compass-val mono">{Math.abs(Math.round(deg) % 360)}°</div>
+    </div>
+  );
+}
+
+function RightPanel({ focusSite, focusConns, sites }) {
+  if (!focusSite) {
+    return (
+      <aside className="panel right">
+        <div className="panel-section">
+          <div className="panel-h"><span>Live Events</span><span className="muted mono">stream</span></div>
+          <EventsLog />
+        </div>
+        <div className="panel-section grow">
+          <div className="panel-h"><span>Incidents</span></div>
+          <Incidents />
+        </div>
+        <div className="panel-section">
+          <div className="panel-h"><span>Tip</span></div>
+          <div className="hint">
+            <strong>Click any site</strong> on the globe to filter its connections, or drag to rotate manually. Use the time scrubber to replay traffic over a 24h window.
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  const inbound = focusConns.filter(c => c.to === focusSite.id);
+  const outbound = focusConns.filter(c => c.from === focusSite.id);
+  const peers = focusConns.map(c => sites.find(s => s.id === (c.from === focusSite.id ? c.to : c.from)));
+
+  return (
+    <aside className="panel right">
+      <div className="panel-section">
+        <div className="site-header">
+          <div className="sh-tier">TIER {focusSite.tier}</div>
+          <div className="sh-name">{focusSite.name}</div>
+          <div className="sh-code mono">{focusSite.code}</div>
+          <div className="sh-meta mono">
+            {focusSite.lat.toFixed(2)}°{focusSite.lat >= 0 ? "N" : "S"} ·
+            {" "}{focusSite.lon.toFixed(2)}°{focusSite.lon >= 0 ? "E" : "W"} · {focusSite.region}
+          </div>
+        </div>
+        <div className="kpi-grid">
+          <div><div className="kpi-label">Throughput</div><div className="kpi-val mono">{(focusSite.tier === 1 ? 42.3 : focusSite.tier === 2 ? 18.7 : 4.2).toFixed(1)} <span>Gb/s</span></div></div>
+          <div><div className="kpi-label">Peers</div><div className="kpi-val mono">{peers.length}</div></div>
+          <div><div className="kpi-label">Latency p95</div><div className="kpi-val mono">{30 + Math.abs(focusSite.lat % 20).toFixed(0)}<span>ms</span></div></div>
+          <div><div className="kpi-label">Uptime 30d</div><div className="kpi-val mono">99.9{(9 - (focusSite.lat % 5)).toFixed(0)}%</div></div>
+        </div>
+      </div>
+      <div className="panel-section">
+        <div className="panel-h"><span>Connections</span><span className="muted mono">{focusConns.length}</span></div>
+        <div className="conn-summary">
+          <div><span className="dot ok"></span>Inbound <strong>{inbound.length}</strong></div>
+          <div><span className="dot warn"></span>Outbound <strong>{outbound.length}</strong></div>
+        </div>
+        <div className="peer-list">
+          {peers.slice(0, 10).map((p, i) => p && (
+            <div key={i} className="peer-row">
+              <span className={`tier-pill t${p.tier}`}></span>
+              <div className="sr-name">{p.name}</div>
+              <div className="sr-code mono">{p.code}</div>
+              <div className="sr-region mono">{p.region}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="panel-section">
+        <div className="panel-h"><span>Site Health</span></div>
+        <HealthBars />
+      </div>
+    </aside>
+  );
+}
+
+function EventsLog() {
+  const [events, setEvents] = useState(() => seedEvents(14));
+  useEffect(() => {
+    const id = setInterval(() => {
+      setEvents(prev => [makeEvent(), ...prev].slice(0, 30));
+    }, 2200);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="events">
+      {events.map(e => (
+        <div key={e.id} className={`event sev-${e.sev}`}>
+          <div className="ev-time mono">{e.time}</div>
+          <div className={`ev-sev sev-${e.sev}`}>{e.sev.toUpperCase()}</div>
+          <div className="ev-text">{e.text}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+function seedEvents(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(makeEvent(i));
+  return out;
+}
+function makeEvent(seed) {
+  const t = new Date(Date.now() - (Math.random() * 600000));
+  const time = t.toISOString().substr(11, 8);
+  const variants = [
+    { sev: "info", text: "Tunnel established · LON-01 ⇄ NYC-01" },
+    { sev: "info", text: "Replication batch complete · 4.2 GB · FRA-03 → SIN-07" },
+    { sev: "info", text: "Policy push acknowledged by 47 sites" },
+    { sev: "warn", text: "Latency spike on TYO-01 ⇄ HKG-04 (124ms p95)" },
+    { sev: "info", text: "Failover ready · ATL-07 standby" },
+    { sev: "warn", text: "Packet loss 0.4% · SHA-05 last 5m" },
+    { sev: "info", text: "Backup window opened · region MEA" },
+    { sev: "alert", text: "BGP reconvergence · PAR-02 (cleared)" },
+    { sev: "info", text: "Throughput +18% on EU mesh" },
+  ];
+  const v = variants[Math.floor(Math.random() * variants.length)];
+  return { id: Math.random(), time, sev: v.sev, text: v.text };
+}
+
+function Incidents() {
+  const list = [
+    { id: "INC-2841", site: "SHA-05", title: "Elevated jitter on uplink B", sev: "warn", age: "12m" },
+    { id: "INC-2839", site: "MOS-18", title: "Voice degradation, region EU↔MEA", sev: "alert", age: "47m" },
+    { id: "INC-2837", site: "JAK-10", title: "Backup window overrun", sev: "warn", age: "1h 22m" },
+  ];
+  return (
+    <div className="incidents">
+      {list.map(i => (
+        <div key={i.id} className={`incident sev-${i.sev}`}>
+          <div className="inc-id mono">{i.id}</div>
+          <div className="inc-body">
+            <div className="inc-title">{i.title}</div>
+            <div className="inc-meta mono">{i.site} · {i.age} ago</div>
+          </div>
+          <div className={`inc-sev sev-${i.sev}`}>{i.sev}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HealthBars() {
+  const rows = [
+    { label: "CPU avg", v: 0.42 },
+    { label: "Mem avg", v: 0.61 },
+    { label: "Edge q-depth", v: 0.18 },
+    { label: "Tunnel cap", v: 0.74 },
+  ];
+  return (
+    <div className="health">
+      {rows.map(r => (
+        <div key={r.label} className="health-row">
+          <div className="health-label">{r.label}</div>
+          <div className="health-bar"><div className="hb-fill" style={{ width: `${r.v * 100}%` }} /></div>
+          <div className="health-val mono">{Math.round(r.v * 100)}%</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <div className="ft-left mono">
+        <span>READY</span>
+        <span className="sep">·</span>
+        <span>UTC {new Date().toISOString().substr(11, 8)}</span>
+        <span className="sep">·</span>
+        <span>edge cluster: us-east-1, eu-west-3, ap-southeast-1</span>
+      </div>
+      <div className="ft-right mono">
+        <span>shift: A · operator: o.maren</span>
+        <span className="sep">·</span>
+        <span>build 4.2.1-rc3</span>
+      </div>
+    </footer>
+  );
+}
+
+function TweaksPanel({ tweaks, setTweak, close }) {
+  return (
+    <div className="tweaks">
+      <div className="tw-h">
+        <span>Tweaks</span>
+        <button onClick={close}>×</button>
+      </div>
+      <div className="tw-row">
+        <label>Palette</label>
+        <div className="tw-opts">
+          {Object.keys(PALETTES).map(k => (
+            <button key={k} className={tweaks.palette === k ? "on" : ""} onClick={() => setTweak("palette", k)}>{k}</button>
+          ))}
+        </div>
+      </div>
+      <div className="tw-row">
+        <label>Path style</label>
+        <div className="tw-opts">
+          {["pulse", "particles", "dashed", "arcfade"].map(k => (
+            <button key={k} className={tweaks.pathStyle === k ? "on" : ""} onClick={() => setTweak("pathStyle", k)}>{k}</button>
+          ))}
+        </div>
+      </div>
+      <div className="tw-row">
+        <label>Rotation speed</label>
+        <input type="range" min="0" max="0.3" step="0.01" value={tweaks.rotSpeed}
+          onChange={e => setTweak("rotSpeed", parseFloat(e.target.value))} />
+        <span className="mono">{tweaks.rotSpeed.toFixed(2)}</span>
+      </div>
+      <div className="tw-row">
+        <label>Label mode</label>
+        <div className="tw-opts">
+          {["name", "code"].map(k => (
+            <button key={k} className={tweaks.labelMode === k ? "on" : ""} onClick={() => setTweak("labelMode", k)}>{k}</button>
+          ))}
+        </div>
+      </div>
+      <div className="tw-row">
+        <label>Density</label>
+        <div className="tw-opts">
+          {[["all", "all 60"], ["hubs", "hubs only"]].map(([k, l]) => (
+            <button key={k} className={tweaks.density === k ? "on" : ""} onClick={() => setTweak("density", k)}>{l}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<Dashboard />);
+</script>
+
+</body>
+</html>
